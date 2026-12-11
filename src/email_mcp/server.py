@@ -73,6 +73,14 @@ def get_email(id: int) -> Email:
     #         ToolError(f"No email found for ID {id}.")
     #         Use that exact message; the tests check it.
     # Hint 3: otherwise, return the email.
+    email = store.get(id)
+
+    if email is None: 
+        raise ToolError(f"No email found for ID {id}.")
+    
+    return email
+
+
     raise NotImplementedError("TODO 2: fill in get_email in server.py")
 
 

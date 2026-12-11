@@ -32,6 +32,15 @@ MOCK_EMAILS = [
         "subject": "",
         "body": "The dataset link is ready. Ask me before sharing it outside the club.",
     },
+    {
+        "id": 4,
+        "date": "2026-10-03 14:45:00",
+        "sender": "dave@example.com",
+        "to": ["eve@example.com"],
+        "cc": ["frank@example.com"],
+        "subject": "Computer Science",
+        "body": "Let's discuss the latest trends in computer science and AI.",
+    },
 ]
 
 
