@@ -1,9 +1,9 @@
 # Email MCP project
 
 AI @ UCI's MCP project. Over about five weeks you build an MCP server that
-lets an AI model search and read emails, then your own agent that uses it.
-Each step adds one idea, and each step's guide walks you through the code and
-connecting it to Claude on the web.
+lets an AI model search and read emails, then a local Gemini agent that uses
+it. Each step adds one idea, and each step's guide walks you through the code
+and trying it with Claude on the web or the Gemini agent.
 
 ## Steps
 
@@ -11,6 +11,13 @@ connecting it to Claude on the web.
 |------|------|----------------|-------|
 | 1 | 1 | A first MCP server with one tool | [Step 1: your first MCP server](docs/week1/step1-first-server.md) |
 | 2 | 1 | An email server with two tools that work together | [Step 2: email tools](docs/week1/step2-email-tools.md) |
+| 3 | 2 | The same emails in a SQLite database, searched with SQL | [Step 3: emails in SQLite](docs/week2/step3-sqlite.md) |
+| 4 | 2 | 1,000 real emails from the Enron dataset | [Step 4: real emails from Enron](docs/week2/step4-enron.md) |
+| 5 | 2 | Hiding phone numbers and email addresses | [Step 5: hide personal details](docs/week2/step5-redaction.md) |
+| 6 | 3 | Set up a Gemini API key | [Step 6: Gemini API key](docs/week3/step6-gemini-api-key.md) |
+| 7 | 3 | Build the Gemini agent loop | [Step 7: agent loop](docs/week3/step7-agent-loop.md) |
+| 8 | 3 | Call MCP tools from the agent | [Step 8: tool calling](docs/week3/step8-tool-calling.md) |
+| 9 | 3 | *(Optional)* Read MCP resources and prompts | [Step 9: resources and prompts](docs/week3/step9-optional-tools.md) |
 
 New steps are added to this repository as the weeks go on.
 [Save your work and get new weeks](#save-your-work-and-get-new-weeks) shows
@@ -67,9 +74,9 @@ You need Python 3.14 and Git. Install Python from
 [python.org](https://www.python.org/downloads/) if you do not have it. To
 connect your server to Claude you also need a **free** Claude account and a
 free ngrok account; [ngrok setup](docs/week1/ngrok-setup.md) walks you through
-ngrok. Then run these commands from the repository root. They create a
-private Python environment in `.venv` and install the MCP SDK and this
-project into it.
+ngrok for steps 1–5. Step 6 also needs a Gemini API key. Then run these
+commands from the repository root. They create a private Python environment
+in `.venv` and install the MCP SDK, Gemini SDK and this project into it.
 
 macOS/Linux:
 
@@ -86,10 +93,11 @@ py -3.14 -m venv .venv
 ```
 
 The packages this project needs are listed in `pyproject.toml`, so there
-is no `requirements.txt`. `pip install -e .` installs those packages and also
-this project's own `email_mcp` package, which the servers and tests import.
+is no `requirements.txt`. `pip install -e .` installs those packages and this project's `email_mcp`
+and `email_harness` packages, which the server, agent and tests import.
 `-e` (editable) means changes you make under `src/` take effect without
-reinstalling.
+reinstalling. After pulling Week 3, run this command again to install the
+Gemini SDK and the agent harness.
 
 ## Run the tests
 
@@ -105,10 +113,12 @@ Windows (PowerShell):
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Until you fill in the TODOs in steps 1 and 2, the tests for those steps fail
-with a message naming the TODO to finish; the other tests pass. Once both
-TODOs are done, all tests should pass. Error lines printed while they run come
-from calls that are meant to fail.
+Until you fill in a step's TODOs, the tests that need them fail with a
+message naming the TODO to finish; the other tests pass. The optional
+resource and prompt tests are skipped until you implement TODO 9. Once every
+required TODO so far is done, all tests should pass. The test that reads the
+real Enron database is skipped until you download it in step 4. Error lines
+printed while they run come from calls that are meant to fail.
 
 ## Save your work and get new weeks
 
@@ -120,9 +130,9 @@ git push
 ```
 
 `git commit -am` saves every file you changed that Git already tracks, with
-the message in quotes. Git ignores `.env`, `.venv` and `.local/`, so your
-token and downloads are never saved. `git push` copies your commits to your
-fork on GitHub.
+the message in quotes. Git ignores `.env`, `.venv`, `.local/` and the
+files in `data/` other than `mock_emails.db` and `README.md`, so your
+token, downloads and the Enron database are never saved. `git push` copies your commits to your fork on GitHub.
 
 The first time you push, Git asks you to sign in to GitHub; your GitHub
 password does not work here. On Windows, Git for Windows opens a browser
@@ -160,10 +170,24 @@ src/email_mcp/
   hello_server.py   Step 1: an MCP server with one count_letter tool
   server.py         Step 2: the email server and its two tools
   stores/
+    __init__.py     Chooses the store from EMAIL_MCP_DATA and EMAIL_MCP_REDACT
     list_store.py   Step 2: three made-up emails in a Python list
-tests/              Tests that start each server and call its tools
+    sqlite_store.py Step 3: the same emails in SQLite, searched with SQL
+    enron_store.py  Step 4: the Enron database file, opened read-only
+    redacting_store.py  Step 5: hides phone numbers and email addresses
+data/
+  mock_emails.db    Step 3: the three mock emails as a SQLite database
+  README.md         The Enron database: where to get it, its tables
+src/email_harness/
+  agent.py         Step 7: the Gemini agent loop
+  mcp_client.py    Steps 8–9: tool, resource and prompt calls
+  helpers/         Completed Gemini and async MCP helpers
+tests/              Tests for the servers and agent harness
 scripts/
   setup_ngrok.py    Sets up ngrok so Claude on the web can reach your server
+  test_gemini_api.py  Checks that your Gemini API key works
 docs/week1/         Week 1 guides: steps 1 and 2, ngrok setup, screenshots
+docs/week2/         Week 2 guides: steps 3, 4 and 5
+docs/week3/         Week 3 guides: steps 6, 7, 8 and (optional) 9
 pyproject.toml      The project's name and the packages it needs
 ```
