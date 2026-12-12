@@ -3,6 +3,36 @@
 from .helpers import async_helpers
 
 
+def _extract_text(item):
+    """Extract text from an MCP content block, resource block, or prompt message."""
+    if item is None:
+        return ""
+    if isinstance(item, str):
+        return item
+
+    text = getattr(item, "text", None)
+    if isinstance(text, str):
+        return text
+
+    content = getattr(item, "content", None)
+    if isinstance(content, list):
+        return _join_text_blocks(content)
+    if content is not None:
+        return _extract_text(content)
+
+    return ""
+
+
+def _join_text_blocks(blocks, separator="\n"):
+    """Join all non-empty text extracted from a sequence of MCP blocks."""
+    parts = []
+    for block in blocks or []:
+        text = _extract_text(block)
+        if text and text.strip():
+            parts.append(text)
+    return separator.join(parts)
+
+
 def list_tools(server_url):
     """Return the MCP server's tools as dictionaries."""
     result = async_helpers.run_async(
@@ -28,33 +58,54 @@ def list_tools(server_url):
 
 def call_tool(server_url, tool_name, arguments):
     """Call one MCP tool and return its structured result or an error."""
-    # TODO 8: call the named MCP tool and return its result.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_call_tool,
-    #         passing server_url, tool_name and arguments.
-    # Hint 2: check result.is_error. The result content can have multiple
-    #         blocks, so implement a way to join their text for the error.
-    # Hint 3: prefer result.structured_content when it exists; otherwise join
-    #         text content and return it as {"result": ...}. Return failures as
-    #         {"error": ...}.
-    raise NotImplementedError("TODO 8: fill in call_tool in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_call_tool(
+            server_url,
+            tool_name,
+            {} if arguments is None else arguments,
+        )
+    )
+
+    if getattr(result, "is_error", False):
+        error_text = _join_text_blocks(getattr(result, "content", None))
+        return {"error": error_text or f"Tool '{tool_name}' failed."}
+
+    structured_content = getattr(result, "structured_content", None)
+    if structured_content is not None:
+        return structured_content
+
+    text_content = _join_text_blocks(getattr(result, "content", None))
+    return {"result": text_content}
 
 
 def read_resource(server_url, resource_uri):
     """Read a text resource from an MCP server."""
-    # OPTIONAL TODO 9: read a text resource from the MCP server.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_read_resource.
-    # Hint 2: result.contents can contain multiple blocks. Join their text;
-    #         implement this text-extraction logic yourself.
-    # Hint 3: raise ValueError if the resource has no text to return.
-    raise NotImplementedError("TODO 9 (optional): fill in read_resource in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_read_resource(server_url, resource_uri)
+    )
+
+    text = _join_text_blocks(getattr(result, "contents", None))
+    if not text.strip():
+        raise ValueError(f"Resource '{resource_uri}' returned no text.")
+
+    return text
 
 
 def get_prompt(server_url, prompt_name, arguments=None):
     """Get a prompt from an MCP server and join its text messages."""
-    # OPTIONAL TODO 9: get a prompt from the MCP server.
-    # Hint 1: use async_helpers.run_async with async_helpers.async_get_prompt;
-    #         pass {} when arguments is None.
-    # Hint 2: collect the text from each message in result.messages and join
-    #         the parts with a blank line.
-    # Hint 3: raise ValueError if the prompt has no text messages.
-    raise NotImplementedError("TODO 9 (optional): fill in get_prompt in mcp_client.py")
+    result = async_helpers.run_async(
+        async_helpers.async_get_prompt(
+            server_url,
+            prompt_name,
+            {} if arguments is None else arguments,
+        )
+    )
+
+    text = _join_text_blocks(
+        getattr(result, "messages", None),
+        separator="\n\n",
+    )
+    if not text.strip():
+        raise ValueError(f"Prompt '{prompt_name}' returned no text messages.")
+
+    return text
