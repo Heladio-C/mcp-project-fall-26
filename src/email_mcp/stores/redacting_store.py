@@ -34,11 +34,17 @@ PHONE_NUMBER = re.compile(r"""
 
 def redact(text):
     """Return text with every email address and phone number replaced."""
-    # Replace email addresses with [email]
-    text = EMAIL_ADDRESS.sub("[email]", text)
-    # Replace phone numbers with [phone]
-    text = PHONE_NUMBER.sub("[phone]", text)
-    return text
+    if isinstance(text, list):
+        # If the text is a list (e.g., 'to' or 'cc'), redact each email address
+        return ["[email]" for _ in text]
+    elif isinstance(text, str):
+        # If the text is a string (e.g., 'sender' or 'body'), redact email addresses and phone numbers
+        text = EMAIL_ADDRESS.sub("[email]", text)
+        text = PHONE_NUMBER.sub("[phone]", text)
+        return text
+    else:
+        # If the text is neither a list nor a string, return it as is
+        return text
     
 
 
