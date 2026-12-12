@@ -18,17 +18,28 @@ import re
 EMAIL_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # A North American phone number: 713-853-6161, 713.853.6161 or
 # (713) 853-6161.
-PHONE_NUMBER = re.compile(r"\(?\b\d{3}\)?[-. ]?\d{3}[-.]\d{4}\b")
+# Updated regex to match more phone number formats
+PHONE_NUMBER = re.compile(r"""
+    \b                # Word boundary
+    (?:\(?\d{3}\)?    # Area code with optional parentheses
+    [\s./-]?          # Separator (space, dot, slash, or dash)
+    \d{3}             # First 3 digits
+    [\s./-]?          # Separator (space, dot, slash, or dash)
+    \d{4}             # Last 4 digits
+    |                 # OR
+    \d{10}            # 10 digits in a row (no separators)
+    )\b               # Word boundary
+""", re.VERBOSE)
 
 
 def redact(text):
     """Return text with every email address and phone number replaced."""
-    # TODO 4, part 1: replace each email address with [email] and each
-    # phone number with [phone].
-    # Hint: EMAIL_ADDRESS.sub("[email]", text) returns a copy of text with
-    #       every email address replaced by [email]. Do the same with
-    #       PHONE_NUMBER, then return the result.
-    raise NotImplementedError("TODO 4: fill in redact in redacting_store.py")
+    # Replace email addresses with [email]
+    text = EMAIL_ADDRESS.sub("[email]", text)
+    # Replace phone numbers with [phone]
+    text = PHONE_NUMBER.sub("[phone]", text)
+    return text
+    
 
 
 class RedactingStore:
@@ -50,11 +61,18 @@ class RedactingStore:
         return results
 
     def get(self, email_id):
-        # TODO 4, part 2: return the wrapped store's email with its subject
-        # and body redacted.
-        # search() above is your model.
-        # Hint 1: self._store.get(email_id) returns the email, or None when
-        #         no email has that id. Return None in that case.
-        # Hint 2: copy the email with dict(...) before changing it, then
-        #         pass its subject and body through redact().
-        raise NotImplementedError("TODO 4: fill in RedactingStore.get in redacting_store.py")
+        # Get the email from the wrapped store
+        email = self._store.get(email_id)
+        
+        # If no email is found, return None
+        if email is None:
+            return None
+        
+        # Copy the email dictionary to avoid modifying the original
+        email = dict(email)
+        
+        # Redact the subject and body fields
+        email["subject"] = redact(email["subject"])
+        email["body"] = redact(email["body"])
+        
+        return email
